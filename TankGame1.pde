@@ -1,63 +1,172 @@
-//Eric Kjerengtroen | Tue Apr 14 | Tank Game
-PImage bg;
-Tank fih;
+//Eric Kjerengtroen | April 2026 | Tank Game
+Tank t1;
+ArrayList<Projectile> projectiles = new ArrayList<Projectile>();
 ArrayList<Obstacle> obstacles = new ArrayList<Obstacle>();
-ArrayList<Projectile> projectile = new ArrayList<Projectile>();
-
+ArrayList<PowerUp> powerups = new ArrayList<PowerUp>();
+Obstacle o1;
+Obstacle o2;
+Obstacle o3;
+PImage bg;
 int score;
+Timer objTimer, puTimer;
+boolean upPressed, downPressed, leftPressed, rightPressed;
+boolean playingss=false;
 
 void setup() {
   size(1000, 1000);
-  bg = loadImage("bg.jpg");
-  fih = new Tank();
-  obstacles.add(new Obstacle(250, 250));
-  obstacles.add(new Obstacle(25, 400));
-  obstacles.add(new Obstacle(300, 30));
   score = 0;
+  bg = loadImage("bg.jpg");
+  t1 = new Tank();
+  objTimer = new Timer(1000);
+  objTimer.start();
+  puTimer = new Timer(5000);
+  puTimer.start();
 }
+
 void draw() {
-  background(127);
-  imageMode(CORNER);
-  image(bg, 0, 0);
-  fih.display();
-  // Displaying obstacles
-  for (int i = 0; i < obstacles.size(); i++) {
-    Obstacle obs = obstacles.get(i);
-    obs.display();
-    obs.move();
+  if(playingss==true){
+ run();
+  }else{
+    background(0);
+    fill(255);
+    textSize(50);
+    text("TANK GAME",100,250);
+    textSize(40);
+    text("START: press space",80 ,300);
+    if (key == ' '){
+      playingss=true;
+      
+    }
+    
   }
-    // Displaying projectiles
-  for (int i = 0; i < projectile.size(); i++) {
-    Projectile p = projectile.get(i);
+}
+void run(){
+   background(bg);
+
+  if (objTimer.isFinished()) {
+    float spawnX = random(50, width - 50);
+    float spawnY = random(50, height - 50);
+    obstacles.add(new Obstacle(spawnX, spawnY, 100, 50, int(random(1, 4)), 100));
+    objTimer.start();
+  }
+
+  if (puTimer.isFinished()) {
+    powerups.add(new PowerUp());
+    puTimer.start();
+  }
+
+  for (int i = 0; i < projectiles.size(); i++) {
+    Projectile p = projectiles.get(i);
+
+    // projectile vs obstacle
+    for (int j = 0; j < obstacles.size(); j++) {
+      Obstacle o = obstacles.get(j);
+      if (p.intersect(o)) {
+        score += 100;
+        projectiles.remove(i);
+        obstacles.remove(j);
+        i--;
+        break;
+      }
+    }
+
     p.display();
     p.move();
+
+    if (p.reachedEdge()) {
+      projectiles.remove(i);
+      i--;
+    }
   }
-  fih.display();
+
+  for (int j = 0; j < powerups.size(); j++) {
+    PowerUp pu = powerups.get(j);
+    pu.display();
+    pu.move();
+
+    if (pu.reachedEdge()) {
+      powerups.remove(j);
+      j--;
+      continue;
+    }
+
+    if (pu.intersect(t1)) {
+      t1.health += 10;
+      powerups.remove(j);
+      j--;
+    }
+  }
+
+  for (int i = 0; i < obstacles.size(); i++) {
+    Obstacle o = obstacles.get(i);
+    o.display();
+    o.move();
+
+    if (t1.intersects(o)) {
+      t1.takeDamage(10);
+    }
+  }
+
+  if (upPressed)    t1.y -= t1.speed;
+  if (downPressed)  t1.y += t1.speed;
+  if (leftPressed)  t1.x -= t1.speed;
+  if (rightPressed) t1.x += t1.speed;
+
+
+  t1.faceMouse();
+
   scorePanel();
+  fill(255);
+  textSize(20);
+  text("Health: " + t1.health, 60, 18);
+
+  if (t1.health <= 0) {
+    background(0);
+    fill(255, 0, 0);
+    textSize(40);
+    textAlign(CENTER);
+    text("GAME OVER", width/2, height/2);
+    noLoop();
+  }
+}
+
+  
+  
+
+void keyPressed() {
+  if (key == 'w') upPressed = true;
+  if (key == 's') downPressed = true;
+  if (key == 'a') leftPressed = true;
+  if (key == 'd') rightPressed = true;
+}
+
+void keyReleased() {
+  if (key == 'w') upPressed = false;
+  if (key == 's') downPressed = false;
+  if (key == 'a') leftPressed = false;
+  if (key == 'd') rightPressed = false;
+}
+
+
+void mousePressed() {
+  float dx = mouseX - t1.x;
+  float dy = mouseY - t1.y;
+  float mag = sqrt(dx*dx + dy*dy);
+
+  if (mag > 0) {
+    dx /= mag;
+    dy /= mag;
+
+    float speed = 5;
+    projectiles.add(new Projectile(t1.x, t1.y, dx * speed, dy * speed));
+  }
 }
 
 void scorePanel() {
-  fill(127,127);
+  fill(127, 200);
   rectMode(CENTER);
-  rect(width/2,30,width,60);
+  noStroke();
+  rect(width/2, 10, width, 20);
   fill(255);
-  textSize(30);
-  textAlign(CENTER);
-  text("Score:" + score ,width/2,50);
-}
-
-void keyPressed() {
-  if (key == 'w') {
-    fih.move('w');
-  } else if (key == 's') {
-    fih.move('s');
-  } else if (key == 'd') {
-    fih.move('d');
-  } else if (key == 'a') {
-    fih.move('a');
-  }
-}
-
-void mousePressed() {
-  projectile.add(new Projectile(fih.x,fih.y));
+  text("Score:" + score, width/2, 15);
 }
