@@ -32,7 +32,7 @@ void draw() {
     textSize(50);
     text("TANK GAME",100,250);
     textSize(40);
-    text("START: press space",80 ,300);
+    text("IF you intend to START: press space",250 ,300);
     if (key == ' '){
       playingss=true;
       
@@ -121,11 +121,13 @@ void run(){
   text("Health: " + t1.health, 60, 18);
 
   if (t1.health <= 0) {
-    background(0);
+    if(playingss == false)
+    background(50,50,10);
     fill(255, 0, 0);
     textSize(40);
     textAlign(CENTER);
-    text("GAME OVER", width/2, height/2);
+    fill(0);
+    text("Your done buddy", width/2, height/2);
     noLoop();
   }
 }
